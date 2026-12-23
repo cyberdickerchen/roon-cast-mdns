@@ -1,0 +1,12 @@
+# Hands incoming mDNS (UDP from port 5353) to cast_mdns_fix.py on queue 53, after
+# the usual firewall rules, so only what they let through gets there.
+# "bypass": with no process on the queue, packets pass unchanged.
+# The first two lines make loading this again replace the old table.
+table inet roon_cast_mdns
+delete table inet roon_cast_mdns
+table inet roon_cast_mdns {
+	chain input {
+		type filter hook input priority filter + 10; policy accept;
+		udp sport 5353 queue num 53 bypass
+	}
+}

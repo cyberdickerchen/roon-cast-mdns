@@ -1,0 +1,34 @@
+[Unit]
+Description=Stable Google Cast group names for Roon
+After=network-online.target nftables.service
+Wants=network-online.target
+# Roon should never hear the other name, so be there first
+Before=roonserver.service
+
+[Service]
+Type=notify
+# rewrite or passthrough; override it in /etc/default/roon-cast-mdns
+Environment=MODE=rewrite
+EnvironmentFile=-/etc/default/roon-cast-mdns
+LogsDirectory=roon-cast-mdns
+LogsDirectoryMode=0750
+ExecStart=/usr/bin/python3 /opt/roon-cast-mdns/cast_mdns_fix.py --mode ${MODE} --rules /opt/roon-cast-mdns/roon-cast-mdns.nft --log-dir /var/log/roon-cast-mdns
+# Creating it first keeps this quiet if there is no table
+ExecStopPost=-/usr/sbin/nft "table inet roon_cast_mdns; delete table inet roon_cast_mdns"
+WatchdogSec=30
+Restart=always
+RestartSec=5
+# Wrong options or a missing package
+RestartPreventExitStatus=2 3
+
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
